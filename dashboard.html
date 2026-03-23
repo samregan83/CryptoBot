@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crypto Bot Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c10;
+    --surface: #111318;
+    --surface2: #181c24;
+    --border: rgba(255,255,255,0.07);
+    --green: #00e5a0;
+    --green-dim: rgba(0,229,160,0.12);
+    --red: #ff4d6a;
+    --red-dim: rgba(255,77,106,0.12);
+    --amber: #f5a623;
+    --amber-dim: rgba(245,166,35,0.12);
+    --blue: #4d9fff;
+    --blue-dim: rgba(77,159,255,0.1);
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --mono: 'Space Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* Subtle grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .shell { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 32px 24px; }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 32px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: var(--green-dim);
+    border: 1px solid rgba(0,229,160,0.3);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+
+  .logo-text {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--green);
+    letter-spacing: 0.05em;
+  }
+
+  .logo-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .paper-badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    background: var(--amber-dim);
+    color: var(--amber);
+    border: 1px solid rgba(245,166,35,0.3);
+    border-radius: 20px;
+    padding: 4px 12px;
+    letter-spacing: 0.08em;
+    animation: pulse-badge 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse-badge {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+  }
+
+  .status-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: blink 1.5s ease-in-out infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.2; }
+  }
+
+  /* Stats bar */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .stat-card:hover { border-color: rgba(255,255,255,0.15); }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+
+  .stat-card.green::before  { background: var(--green); }
+  .stat-card.red::before    { background: var(--red); }
+  .stat-card.amber::before  { background: var(--amber); }
+  .stat-card.blue::before   { background: var(--blue); }
+
+  .stat-label {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    font-family: var(--mono);
+  }
+
+  .stat-value {
+    font-family: var(--mono);
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .stat-card.green .stat-value { color: var(--green); }
+  .stat-card.blue .stat-value  { color: var(--blue); }
+  .stat-card.amber .stat-value { color: var(--amber); }
+
+  .stat-sub {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* Main grid */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+
+  .panel-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* Signal cards */
+  .signal-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 12px;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 16px;
+    align-items: center;
+    transition: border-color 0.2s;
+  }
+
+  .signal-card:last-child { margin-bottom: 0; }
+
+  .coin-icon {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    font-weight: bold;
+    font-family: var(--mono);
+  }
+
+  .coin-icon.btc { background: rgba(247,147,26,0.15); color: #f7931a; border: 1px solid rgba(247,147,26,0.3); }
+  .coin-icon.eth { background: rgba(98,126,234,0.15); color: #627eea; border: 1px solid rgba(98,126,234,0.3); }
+
+  .coin-name { font-weight: 500; font-size: 15px; margin-bottom: 3px; }
+  .coin-price { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+
+  .signal-badge {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    padding: 6px 14px;
+    border-radius: 6px;
+  }
+
+  .signal-badge.BUY  { background: var(--green-dim); color: var(--green); border: 1px solid rgba(0,229,160,0.3); }
+  .signal-badge.SELL { background: var(--red-dim);   color: var(--red);   border: 1px solid rgba(255,77,106,0.3); }
+  .signal-badge.HOLD { background: rgba(107,114,128,0.15); color: var(--muted); border: 1px solid rgba(107,114,128,0.2); }
+
+  /* Indicators */
+  .indicators {
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+    flex-wrap: wrap;
+  }
+
+  .indicator-chip {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    background: var(--bg);
+  }
+
+  .indicator-chip.rsi-low  { color: var(--green); border-color: rgba(0,229,160,0.2); background: var(--green-dim); }
+  .indicator-chip.rsi-high { color: var(--red);   border-color: rgba(255,77,106,0.2); background: var(--red-dim); }
+
+  /* Holdings */
+  .holding-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .holding-row:last-child { border-bottom: none; }
+
+  .holding-name { font-size: 14px; font-weight: 500; }
+  .holding-units { font-size: 12px; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
+  .holding-value { font-family: var(--mono); font-size: 15px; color: var(--blue); }
+
+  .cash-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-top: 1px solid var(--border);
+    margin-top: 4px;
+  }
+
+  .cash-label { font-size: 13px; color: var(--muted); }
+  .cash-value { font-family: var(--mono); font-size: 14px; color: var(--text); }
+
+  /* Trade log */
+  .trade-log { width: 100%; }
+
+  .trade-row {
+    display: grid;
+    grid-template-columns: 56px 70px 1fr auto auto;
+    gap: 12px;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+
+  .trade-row:last-child { border-bottom: none; }
+
+  .trade-type {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 7px;
+    border-radius: 4px;
+    text-align: center;
+  }
+
+  .trade-type.BUY  { background: var(--green-dim); color: var(--green); }
+  .trade-type.SELL { background: var(--red-dim);   color: var(--red); }
+
+  .trade-coin  { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .trade-reason { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .trade-amount { font-family: var(--mono); font-size: 13px; color: var(--text); text-align: right; }
+  .trade-time { font-family: var(--mono); font-size: 10px; color: var(--muted); text-align: right; }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 32px 16px;
+    color: var(--muted);
+  }
+
+  .empty-state .icon { font-size: 28px; margin-bottom: 8px; }
+  .empty-state p { font-size: 13px; }
+
+  /* Profit coloring */
+  .profit-positive { color: var(--green) !important; }
+  .profit-negative { color: var(--red) !important; }
+
+  /* Footer */
+  footer {
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+    margin-top: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+
+  @media (max-width: 700px) {
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+    .main-grid  { grid-template-columns: 1fr; }
+    .trade-row  { grid-template-columns: 50px 60px 1fr auto; }
+    .trade-time { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <header>
+    <div class="logo">
+      <div class="logo-icon">🤖</div>
+      <div>
+        <div class="logo-text">CRYPTO_BOT</div>
+        <div class="logo-sub">BTC · ETH · Coinbase · Cautious mode</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:16px;">
+      <div class="paper-badge" id="mode-badge">⚠ PAPER TRADING</div>
+      <div class="status-row">
+        <div class="dot" id="status-dot"></div>
+        <span id="last-updated">Loading…</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Stats bar -->
+  <div class="stats-grid">
+    <div class="stat-card green">
+      <div class="stat-label">Portfolio value</div>
+      <div class="stat-value" id="total-value">£—</div>
+      <div class="stat-sub">Total incl. holdings</div>
+    </div>
+    <div class="stat-card" id="pnl-card">
+      <div class="stat-label">Profit / Loss</div>
+      <div class="stat-value" id="pnl-value">—</div>
+      <div class="stat-sub" id="pnl-pct">vs £310 starting</div>
+    </div>
+    <div class="stat-card blue">
+      <div class="stat-label">Cash available</div>
+      <div class="stat-value" id="cash-value">£—</div>
+      <div class="stat-sub">Ready to deploy</div>
+    </div>
+    <div class="stat-card amber">
+      <div class="stat-label">Total trades</div>
+      <div class="stat-value" id="trade-count">—</div>
+      <div class="stat-sub">Since bot started</div>
+    </div>
+  </div>
+
+  <!-- Signals + Holdings -->
+  <div class="main-grid">
+    <div class="panel">
+      <div class="panel-title">
+        <span>Live signals</span>
+        <span style="font-size:10px;color:var(--muted)">RSI + MA crossover</span>
+      </div>
+      <div id="signals-container">
+        <div class="empty-state"><div class="icon">📡</div><p>Waiting for market data…</p></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">
+        <span>Holdings</span>
+        <span style="font-size:10px;color:var(--muted)">Paper portfolio</span>
+      </div>
+      <div id="holdings-container">
+        <div class="empty-state"><div class="icon">💼</div><p>No positions yet</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Trade log -->
+  <div class="panel">
+    <div class="panel-title">
+      <span>Trade history</span>
+      <span id="trade-log-count" style="font-size:10px;color:var(--muted)"></span>
+    </div>
+    <div id="trade-log-container">
+      <div class="empty-state"><div class="icon">📋</div><p>No trades yet — bot will trade when signals are strong enough</p></div>
+    </div>
+  </div>
+
+  <footer>
+    <span>Paper trading — no real money at risk</span>
+    <span id="footer-updated">—</span>
+  </footer>
+
+</div>
+
+<script>
+  const DATA_FILE = "dashboard_data.json";
+
+  function fmt(n) {
+    return '£' + parseFloat(n).toLocaleString('en-GB', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  }
+
+  function fmtTime(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    return d.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'});
+  }
+
+  function fmtDate(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    return d.toLocaleDateString('en-GB', {day:'2-digit', month:'short'}) + ' ' + d.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'});
+  }
+
+  function renderSignals(signals) {
+    const el = document.getElementById('signals-container');
+    if (!signals || Object.keys(signals).length === 0) return;
+
+    el.innerHTML = Object.entries(signals).map(([coin, s]) => {
+      const isBtc = coin.includes('BTC');
+      const shortName = coin.replace('-GBP', '');
+      const rsiClass = s.rsi < 30 ? 'rsi-low' : s.rsi > 70 ? 'rsi-high' : '';
+      const sentIcon = s.sentiment === 'positive' ? '📈' : s.sentiment === 'negative' ? '📉' : '➖';
+      return `
+        <div class="signal-card">
+          <div class="coin-icon ${isBtc ? 'btc' : 'eth'}">${shortName}</div>
+          <div>
+            <div class="coin-name">${shortName} / GBP</div>
+            <div class="coin-price">${s.price_gbp ? '£' + s.price_gbp.toLocaleString('en-GB') : '—'}</div>
+            <div class="indicators">
+              <span class="indicator-chip ${rsiClass}">RSI ${s.rsi}</span>
+              ${s.ma_short ? `<span class="indicator-chip">MA${9} £${Math.round(s.ma_short).toLocaleString()}</span>` : ''}
+              ${s.ma_long  ? `<span class="indicator-chip">MA${21} £${Math.round(s.ma_long).toLocaleString()}</span>` : ''}
+              <span class="indicator-chip">${sentIcon} ${s.sentiment}</span>
+            </div>
+          </div>
+          <div class="signal-badge ${s.signal}">${s.signal}</div>
+        </div>`;
+    }).join('');
+  }
+
+  function renderHoldings(holdings, cash) {
+    const el = document.getElementById('holdings-container');
+    let html = '';
+
+    const hasHoldings = holdings && Object.values(holdings).some(h => h.units > 0);
+    if (hasHoldings) {
+      html += Object.entries(holdings).map(([coin, h]) => {
+        const shortName = coin.replace('-GBP', '');
+        return `
+          <div class="holding-row">
+            <div>
+              <div class="holding-name">${shortName}</div>
+              <div class="holding-units">${h.units.toFixed(6)} units @ ${fmt(h.price_gbp)}</div>
+            </div>
+            <div class="holding-value">${fmt(h.value_gbp)}</div>
+          </div>`;
+      }).join('');
+    } else {
+      html += `<div class="holding-row">
+        <div class="holding-name" style="color:var(--muted)">No open positions</div>
+        <div class="holding-value" style="color:var(--muted)">—</div>
+      </div>`;
+    }
+
+    html += `<div class="cash-row">
+      <div class="cash-label">Cash (GBP)</div>
+      <div class="cash-value">${fmt(cash)}</div>
+    </div>`;
+
+    el.innerHTML = html;
+  }
+
+  function renderTrades(trades) {
+    const el = document.getElementById('trade-log-container');
+    const countEl = document.getElementById('trade-log-count');
+
+    if (!trades || trades.length === 0) return;
+
+    countEl.textContent = `${trades.length} trades shown`;
+
+    el.innerHTML = [...trades].reverse().map(t => {
+      const amount = t.type === 'BUY' ? fmt(t.amount_gbp) : fmt(t.net_gbp);
+      return `
+        <div class="trade-row">
+          <span class="trade-type ${t.type}">${t.type}</span>
+          <span class="trade-coin">${t.coin.replace('-GBP','')}</span>
+          <span class="trade-reason">${t.reason || '—'}</span>
+          <span class="trade-amount">${amount}</span>
+          <span class="trade-time">${fmtTime(t.timestamp)}</span>
+        </div>`;
+    }).join('');
+  }
+
+  function render(data) {
+    const p = data.portfolio;
+
+    // Stats
+    document.getElementById('total-value').textContent = fmt(p.total_value_gbp);
+    document.getElementById('cash-value').textContent   = fmt(p.cash_gbp);
+    document.getElementById('trade-count').textContent  = p.total_trades;
+
+    const pnlEl   = document.getElementById('pnl-value');
+    const pnlCard = document.getElementById('pnl-card');
+    const sign    = p.profit_gbp >= 0 ? '+' : '';
+    pnlEl.textContent = `${sign}${fmt(p.profit_gbp)}`;
+    pnlEl.className = 'stat-value ' + (p.profit_gbp >= 0 ? 'profit-positive' : 'profit-negative');
+    pnlCard.querySelector('.stat-sub').textContent = `${sign}${p.profit_pct.toFixed(2)}% vs starting`;
+    pnlCard.classList.add(p.profit_gbp >= 0 ? 'green' : 'red');
+    pnlCard.style.setProperty('--accent', p.profit_gbp >= 0 ? 'var(--green)' : 'var(--red)');
+
+    // Live mode badge
+    if (!data.paper_trading) {
+      document.getElementById('mode-badge').textContent = '🟢 LIVE TRADING';
+      document.getElementById('mode-badge').style.background = 'var(--green-dim)';
+      document.getElementById('mode-badge').style.color = 'var(--green)';
+      document.getElementById('mode-badge').style.borderColor = 'rgba(0,229,160,0.3)';
+      document.getElementById('mode-badge').style.animation = 'none';
+    }
+
+    // Last updated
+    const ts = fmtDate(data.updated);
+    document.getElementById('last-updated').textContent = ts;
+    document.getElementById('footer-updated').textContent = `Last refreshed: ${ts}`;
+
+    renderSignals(data.signals);
+    renderHoldings(data.holdings, p.cash_gbp);
+    renderTrades(data.recent_trades);
+  }
+
+  async function refresh() {
+    try {
+      const r = await fetch(DATA_FILE + '?t=' + Date.now());
+      if (!r.ok) throw new Error('No data');
+      const data = await r.json();
+      render(data);
+    } catch (e) {
+      document.getElementById('last-updated').textContent = 'Waiting for bot to run…';
+    }
+  }
+
+  refresh();
+  setInterval(refresh, 15000); // Refresh every 15 seconds
+</script>
+</body>
+</html>
