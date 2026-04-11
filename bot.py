@@ -15,6 +15,22 @@ import os
 import urllib.request
 import urllib.error
 
+# Daily reporter (Google Sheets + Email)
+try:
+    import reporter
+    REPORTER_AVAILABLE = True
+except ImportError:
+    REPORTER_AVAILABLE = False
+    print("  [Warning] reporter.py not found — daily reports disabled.")
+
+# Persistent database (Supabase)
+try:
+    import database
+    DB_AVAILABLE = True
+except ImportError:
+    DB_AVAILABLE = False
+    print("  [Warning] database.py not found — using local files only.")
+
 # ─────────────────────────────────────────────
 #  CONFIGURATION — Edit these settings
 # ─────────────────────────────────────────────
@@ -47,6 +63,13 @@ LOG_FILE   = "trade_log.json"
 
 
 def load_state():
+    # Try Supabase first (survives Railway restarts)
+    if DB_AVAILABLE and database.is_configured():
+        db_state = database.load_portfolio_state(STARTING_BALANCE_GBP)
+        if db_state:
+            print("  [DB] Portfolio state loaded from Supabase.")
+            return db_state
+    # Fall back to local file
     if os.path.exists(STATE_FILE):
         with open(STATE_FILE, "r") as f:
             return json.load(f)
@@ -59,11 +82,22 @@ def load_state():
 
 
 def save_state(state):
+    # Save to Supabase (persistent across restarts)
+    if DB_AVAILABLE and database.is_configured():
+        database.save_portfolio_state(state)
+    # Also save locally as fallback
     with open(STATE_FILE, "w") as f:
         json.dump(state, f, indent=2)
 
 
 def load_log():
+    # Try Supabase first
+    if DB_AVAILABLE and database.is_configured():
+        trades = database.get_all_trades()
+        if trades:
+            print(f"  [DB] Loaded {len(trades)} trades from Supabase.")
+            return trades
+    # Fall back to local file
     if os.path.exists(LOG_FILE):
         with open(LOG_FILE, "r") as f:
             return json.load(f)
@@ -235,6 +269,9 @@ def paper_buy(state, log, coin, price, reason):
         "paper": True
     }
     log.append(entry)
+    # Save to Supabase immediately — protects against Railway restart
+    if DB_AVAILABLE and database.is_configured():
+        database.save_trade(entry)
     print(f"  ✅ PAPER BUY  {coin}: £{trade_amount:.2f} → {units:.6f} units @ £{price:,.2f} | {reason}")
 
 
@@ -267,6 +304,9 @@ def paper_sell(state, log, coin, price, reason):
         "paper": True
     }
     log.append(entry)
+    # Save to Supabase immediately — protects against Railway restart
+    if DB_AVAILABLE and database.is_configured():
+        database.save_trade(entry)
     print(f"  💰 PAPER SELL {coin}: {units:.6f} units @ £{price:,.2f} → £{net:.2f} | {reason}")
 
 
@@ -335,9 +375,41 @@ def run():
     print(f"\n  Starting balance: £{state['cash_gbp']:.2f}")
     print(f"  Total trades so far: {state['total_trades']}\n")
 
+    last_report_date   = None
+    last_snapshot_date = None
+
     while True:
-        now = datetime.datetime.now().strftime("%H:%M:%S")
-        print(f"\n[{now}] Checking market...")
+        now     = datetime.datetime.now()
+        now_str = now.strftime("%H:%M:%S")
+        today   = now.date()
+
+        # Midnight snapshot — records opening value for tomorrow's report
+        if last_snapshot_date != today:
+            prices_snap = {}
+            for coin in COINS:
+                p = fetch_price(coin)
+                if p: prices_snap[coin] = p
+            snap_value = get_portfolio_value(state, prices_snap)
+            today_str = today.isoformat()
+            # Save to Supabase (persistent) and local file (fallback)
+            if DB_AVAILABLE and database.is_configured():
+                database.save_daily_snapshot(today_str, snap_value)
+            if REPORTER_AVAILABLE:
+                reporter.save_opening_snapshot(snap_value)
+            last_snapshot_date = today
+            print(f"  [Snapshot] Opening value recorded: £{snap_value:.2f}")
+
+        # 8am daily report
+        if REPORTER_AVAILABLE and now.hour == 8 and last_report_date != today:
+            prices_rep = {}
+            for coin in COINS:
+                p = fetch_price(coin)
+                if p: prices_rep[coin] = p
+            current_value = get_portfolio_value(state, prices_rep)
+            reporter.run_daily_report(state, log, current_value, PAPER_TRADING)
+            last_report_date = today
+
+        print(f"\n[{now_str}] Checking market...")
 
         prices  = {}
         signals = {}
