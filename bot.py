@@ -46,10 +46,10 @@ API_SECRET = ""
 COINS = ["BTC-GBP", "ETH-GBP"]
 
 # Cautious strategy settings
-RSI_OVERSOLD     = 30    # Buy signal: RSI below this = asset is cheap
-RSI_OVERBOUGHT   = 70    # Sell signal: RSI above this = asset is expensive
-MA_SHORT_PERIOD  = 9     # Short moving average (days)
-MA_LONG_PERIOD   = 21    # Long moving average (days)
+RSI_OVERSOLD     = 38    # Buy signal: RSI below this = asset is cheap
+RSI_OVERBOUGHT   = 62    # Sell signal: RSI above this = asset is expensive
+MA_SHORT_PERIOD  = 7     # Short moving average (days)
+MA_LONG_PERIOD   = 14    # Long moving average (days)
 MAX_TRADE_PCT    = 0.20  # Max 20% of balance per trade (cautious)
 MIN_TRADE_GBP    = 10.0  # Minimum trade size in GBP
 CHECK_INTERVAL   = 300   # Check market every 5 minutes (seconds)
@@ -452,6 +452,10 @@ def run():
                 paper_buy(state, log, coin, price, reason)
             elif signal == "SELL" and sentiment != "positive":
                 paper_sell(state, log, coin, price, reason)
+            elif signal == "BUY" and sentiment == "negative":
+                print(f"    → BUY signal blocked by negative news")
+            elif signal == "SELL" and sentiment == "positive":
+                print(f"    → SELL signal blocked by positive news")
             else:
                 print(f"    → HOLDING (no strong signal or conflicting news)")
 
