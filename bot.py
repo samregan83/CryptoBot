@@ -10,7 +10,8 @@ When ready to go live, set PAPER_TRADING = False and add real API keys.
 import json
 import time
 import random
-import datetime
+import datetime 
+from zoneinfo import ZoneInfo
 import os
 import urllib.request
 import urllib.error
@@ -339,7 +340,7 @@ def write_dashboard_data(state, log, prices, signals):
     profit_pct = (profit / STARTING_BALANCE_GBP) * 100
 
     dashboard = {
-        "updated": datetime.datetime.now().isoformat(),
+        "updated": datetime.datetime.now(ZoneInfo("Europe/London")).isoformat(),
         "paper_trading": PAPER_TRADING,
         "portfolio": {
             "cash_gbp": round(state["cash_gbp"], 2),
@@ -379,7 +380,7 @@ def run():
     last_snapshot_date = None
 
     while True:
-        now     = datetime.datetime.now()
+        now     = datetime.datetime.now(ZoneInfo("Europe/London"))
         now_str = now.strftime("%H:%M:%S")
         today   = now.date()
 
